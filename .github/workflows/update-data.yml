@@ -1,87 +1,51 @@
 name: Daily Data Fetch and Update
-
 on:
   schedule:
-    # Runs at 11:00 UTC every day
     - cron: '0 11 * * *'
-  workflow_dispatch: # Allows manual trigger from GitHub UI
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: climate-daily
+  cancel-in-progress: false
 
 jobs:
   update-data:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
         with:
-          python-version: '3.10'
-
-      - name: Install dependencies
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Fetch daily observations
+        run: python scripts/fetch_and_update_data.py
+      - name: Save updated observations
         run: |
-          echo "==== Upgrading pip and installing dependencies ===="
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          echo "==== Dependencies installed ===="
-
-      - name: Run data fetch and update script
-        run: |
-          echo "==== Running data fetch and update script ===="
-          python scripts/fetch_and_update_data.py
-          echo "==== Data fetch and update script completed ===="
-
-      - name: Configure Git
-        run: |
-          echo "==== Configuring git user ===="
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
-          echo "==== Git user configured ===="
-
-      - name: Show git status
-        run: |
-          echo "==== Checking git status BEFORE staging ===="
-          git status
-          echo "==== End git status BEFORE staging ===="
-
-      - name: Stage changed files
-        run: |
-          echo "==== Staging changed files ===="
-          git add climate_data/
-          git status
-          echo "==== End staging changed files ===="
-
-      - name: Check for staged changes
-        run: |
-          echo "==== Checking for staged changes ===="
+          git add -- climate_data/
           if git diff --cached --quiet; then
-            echo "No changes to commit."
+            echo "No new observations"
           else
-            echo "There are staged changes to commit."
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Update climate data"
+            git push origin HEAD:main
           fi
-          echo "==== End check for staged changes ===="
-
-      - name: Commit changes
+      - name: Prepare viewer
         run: |
-          echo "==== Attempting git commit ===="
-          git commit -m "Update climate data" || echo "No changes to commit."
-          echo "==== End git commit ===="
-
-      - name: Show git status after commit
-        run: |
-          echo "==== Checking git status AFTER commit ===="
-          git status
-          echo "==== End git status AFTER commit ===="
-
-      - name: Push changes
-        env:
-          TOKEN: ${{ secrets.PAT_TOKEN }}
-        run: |
-          echo "==== Configuring git remote ===="
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git config --global user.name "github-actions[bot]"
-          git remote set-url origin https://x-access-token:${TOKEN}@github.com/robertgwx/upgraded-spoon.git
-          echo "==== Attempting git push ===="
-          git push origin HEAD:main || echo "Push failed or nothing to push."
-          echo "==== End git push ===="
+          mkdir public
+          cp -r index.html locations.json climate_data public/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
+        id: deploy
