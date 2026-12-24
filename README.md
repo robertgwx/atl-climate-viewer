@@ -2,7 +2,7 @@
 
 A dynamic web dashboard for visualizing daily climate data across Atlantic Canada provinces (NB, NL, NS, PEI).
 
-![Dashboard Screenshot](index.html)
+[Open the live viewer](https://robertgwx.github.io/atl-climate-viewer/)
 
 ## Features
 
@@ -14,8 +14,8 @@ A dynamic web dashboard for visualizing daily climate data across Atlantic Canad
 ## Project Structure
 
 ```
-fetch_and_update_data.py        # Script to fetch and update climate data
-generate_locations_json.py      # Script to generate locations.json from CSVs
+scripts/fetch_and_update_data.py        # Script to fetch and update climate data
+scripts/generate_locations_json.py      # Script to generate locations.json from CSVs
 index.html                      # Main dashboard web page
 locations.json                  # Location metadata for the dashboard
 climate_data/                   # Climate data CSVs organized by province
@@ -29,23 +29,23 @@ climate_data/                   # Climate data CSVs organized by province
 
 1. **Clone the repository:**
    ```sh
-   git clone <your-repo-url>
-   cd upgraded-spoon
+   git clone https://github.com/robertgwx/atl-climate-viewer.git
+   cd atl-climate-viewer
    ```
 
 2. **Update or fetch data (optional):**
    ```sh
-   python3 fetch_and_update_data.py
+   python3 scripts/fetch_and_update_data.py
    ```
 
 3. **Generate `locations.json`:**
    ```sh
-   python3 generate_locations_json.py
+   python3 scripts/generate_locations_json.py
    ```
 
-4. **Open the dashboard:**
+4. **Start a local server and open http://localhost:8000/**
    ```sh
-   $BROWSER index.html
+   python3 -m http.server 8000
    ```
 
 ## Dependencies
